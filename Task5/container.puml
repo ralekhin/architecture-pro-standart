@@ -1,0 +1,65 @@
+@startuml Container_Diagram_Online_Credit
+!include <C4/C4_Container>
+
+Person(cliente_site, "Клиент (новый)", "Подает заявку через сайт")
+Person(cliente_ib, "Клиент (существующий)", "Подает заявку через интернет-банк")
+
+System_Boundary(c1, "Сайт банка") {
+    Container(site_web, "Веб-приложение", "PHP + React.js", "Формы заявок на кредит")
+    Container(site_api, "API сайта", "PHP", "Обработка заявок с сайта")
+}
+
+System_Boundary(c2, "Интернет-банк") {
+    Container(ib_web, "Веб-интерфейс", "ASP.NET MVC 4.5", "Предодобренные предложения, заявки")
+    Container(ib_api, "API интернет-банка", ".NET Framework 4.5", "Бизнес-логика кредитования")
+}
+
+System_Boundary(c3, "Кредитный шлюз") {
+    Container(credit_api, "API кредитного шлюза", ".NET Core", "Оркестрация кредитного процесса")
+    ContainerDb(applications_db, "База заявок", "MS SQL", "Хранение онлайн-заявок")
+    ContainerDb(scoring_cache, "Кэш скоринга", "Redis", "Кэш предодобренных предложений")
+    Container(message_processor, "Обработчик сообщений", ".NET Core", "Асинхронная обработка")
+}
+
+System_Boundary(c4, "Интеграционный слой") {
+    Container(async_messaging, "Асинхронная шина", "RabbitMQ", "Очереди для интеграций")
+    Container(bki_adapter, "Адаптер Бюро кредитных историй", ".NET Core", "Унифицированный доступ к Бюро кредитных историй")
+}
+
+System_Boundary(c5, "Существующие системы") {
+    Container(scoring_system, "Система скоринга", "Python + Flask", "Скоринговая модель")
+    Container(credit_conveyor, "Кредитный конвейер", "Camunda BPM", "Обработка заявок")
+    Container(abs, "АБС", "Oracle + PL/SQL", "Основная банковская система")
+}
+
+System_Boundary(c6, "Внешние системы") {
+    Container(bki1, "Бюро кредитных историй 1", "REST API", "Кредитные истории")
+    Container(bki2, "Бюро кредитных историй 2", "REST API", "Кредитные истории")
+}
+
+Container(sms_gw, "СМС-шлюз", "REST API", "Отправка уведомлений")
+
+' Connections
+Rel(cliente_site, site_web, "HTTPS")
+Rel(cliente_ib, ib_web, "HTTPS")
+
+Rel(site_api, credit_api, "REST API", "Передача заявок с сайта")
+Rel(ib_api, credit_api, "REST API", "Передача заявок из интернет-банка")
+
+Rel(credit_api, scoring_cache, "Redis Protocol", "Проверка предодобренных предложений")
+Rel(credit_api, applications_db, "Entity Framework", "Сохранение заявок")
+
+Rel(credit_api, async_messaging, "AMQP", "Асинхронная обработка заявок")
+Rel(message_processor, async_messaging, "AMQP", "Чтение из очереди")
+
+Rel(message_processor, bki_adapter, "REST API", "Запрос данных Бюро кредитных историй")
+Rel(bki_adapter, bki1, "REST API", "Запрос кредитной истории")
+Rel(bki_adapter, bki2, "REST API", "Запрос кредитной истории")
+
+Rel(message_processor, scoring_system, "REST API", "Запрос скоринга (ограничено)")
+Rel(message_processor, credit_conveyor, "REST API", "Передача заявки на обработку")
+
+Rel(credit_conveyor, abs, "DB Link", "Ежедневная синхронизация")
+Rel(credit_api, sms_gw, "REST API", "Отправка уведомлений о статусе")
+
+@enduml

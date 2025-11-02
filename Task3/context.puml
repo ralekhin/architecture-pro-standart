@@ -1,0 +1,29 @@
+@startuml Context_Diagram_Deposit_MVP
+!include <C4/C4_Context>
+
+Person(cliente_site, "Клиент (новый)", "Подает заявку через сайт")
+Person(cliente_ib, "Клиент (существующий)", "Подает заявку через интернет-банк")
+Person(manager_cc, "Менеджер кол-центра", "Обрабатывает заявки с сайта")
+Person(manager_backoffice, "Менеджер бэк-офиса", "Обрабатывает заявки в АБС")
+
+System(site, "Сайт банка", "PHP + React.js, публикация депозитов")
+System(internet_bank, "Интернет-банк", "ASP.NET MVC 4.5, MS SQL")
+System(abs, "АБС", "Delphi + Oracle, учет операций")
+System(cc_system, "Система кол-центра", "Java Spring Boot + PostgreSQL")
+System(sms_gateway, "СМС-шлюз", "Интеграция с телеком-оператором")
+
+System_Ext(bki, "Бюро кредитных историй", "Внешняя система")
+System_Ext(telecom, "Телеком-оператор", "Внешний оператор СМС")
+
+Rel(cliente_site, site, "Просматривает депозиты, подает заявку")
+Rel(cliente_ib, internet_bank, "Просматривает депозиты, подает заявку с СМС-подтверждением")
+Rel(site, cc_system, "Передает заявки")
+Rel(manager_cc, cc_system, "Обрабатывает заявки")
+Rel(cc_system, abs, "Синхронизирует заявки")
+Rel(internet_bank, abs, "Синхронизирует заявки (не напрямую с API)")
+Rel(internet_bank, sms_gateway, "Отправка СМС для подтверждения")
+Rel(sms_gateway, telecom, "Отправка СМС клиентам")
+Rel(abs, sms_gateway, "Отправка уведомлений")
+Rel(abs, bki, "Получение данных для проверок")
+
+@enduml

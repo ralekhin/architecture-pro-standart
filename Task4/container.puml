@@ -1,0 +1,45 @@
+@startuml Container_Diagram_Rates_Transfer
+!include <C4/C4_Container>
+
+Person(manager_cc, "Менеджер кол-центра", "Консультирует клиентов")
+Person(admin, "Администратор", "Управляет выгрузкой")
+
+System_Boundary(c1, "Сервис управления ставками") {
+    Container(rate_api, "API сервиса ставок", ".NET Core", "Управление ставками, расчеты")
+    ContainerDb(rate_db, "База ставок", "MS SQL", "Хранение ставок, истории изменений")
+    Container(file_generator, "Генератор файлов", ".NET Core", "Формирование файлов для партнера")
+    Container(sftp_client, "SFTP-клиент", ".NET Core", "Отправка файлов на SFTP-сервер")
+}
+
+System_Boundary(c2, "Система кол-центра") {
+    Container(cc_web, "Веб-интерфейс", "React.js", "Отображение ставок, заявок")
+    Container(cc_api, "API кол-центра", "Java Spring Boot", "Бизнес-логика кол-центра")
+    ContainerDb(cc_db, "База кол-центра", "PostgreSQL", "Хранение заявок, кэш ставок")
+}
+
+System_Boundary(c3, "Инфраструктура банка") {
+    Container(sftp_server, "SFTP-сервер", "Secure FTP", "Хранение файлов для партнеров")
+    Container(encryption_service, "Сервис шифрования", "PGP/GPG", "Шифрование файлов")
+}
+
+System_Boundary(c4, "Партнерский кол-центр") {
+    Container(partner_system, "Система партнера", "Внешняя система", "Обработка заявок, ставок")
+    Container(partner_sftp, "SFTP-клиент партнера", "Внешний", "Забор файлов с SFTP")
+}
+
+Rel(manager_cc, cc_web, "Работает с интерфейсом")
+Rel(admin, rate_api, "Настраивает выгрузку")
+
+Rel(cc_api, rate_api, "REST API", "Получение актуальных ставок")
+Rel(cc_api, cc_db, "JDBC", "Кэширование ставок")
+Rel(rate_api, rate_db, "Entity Framework", "Работа с данными ставок")
+
+Rel(rate_api, file_generator, "Внутренний вызов", "Запрос на генерацию файла")
+Rel(file_generator, encryption_service, "REST API", "Шифрование файлов")
+Rel(file_generator, sftp_client, "Внутренний вызов", "Передача файла для отправки")
+Rel(sftp_client, sftp_server, "SFTP", "Отправка зашифрованных файлов")
+
+Rel(partner_sftp, sftp_server, "SFTP", "Забор файлов с ставками")
+Rel(partner_sftp, partner_system, "Импорт данных", "Обновление базы ставок")
+
+@enduml

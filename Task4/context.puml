@@ -1,0 +1,25 @@
+@startuml Context_Diagram_Rates_Transfer
+!include <C4/C4_Context>
+
+Person(manager_cc, "Менеджер кол-центра", "Консультирует клиентов по ставкам")
+Person(admin, "Администратор", "Настраивает выгрузку ставок")
+
+System(rate_service, "Сервис управления ставками", ".NET Core, MS SQL")
+System(cc_system, "Система кол-центра", "Java Spring Boot, PostgreSQL")
+System(sftp_server, "SFTP-сервер банка", "Secure File Transfer")
+System(partner_cc, "Система партнерского кол-центра", "Внешняя система")
+
+System_Boundary(bank_boundary, "Банк") {
+    System(ib, "Интернет-банк", "Показывает ставки клиентам")
+    System(site, "Сайт банка", "Публикует ставки")
+}
+
+Rel(manager_cc, cc_system, "Работает с заявками и ставками")
+Rel(admin, rate_service, "Настраивает выгрузку")
+Rel(rate_service, cc_system, "REST API", "Предоставляет актуальные ставки")
+Rel(rate_service, sftp_server, "SFTP", "Выгружает файлы с ставками")
+Rel(partner_cc, sftp_server, "SFTP", "Забирает файлы с ставками")
+Rel(rate_service, ib, "REST API", "Предоставляет ставки")
+Rel(rate_service, site, "REST API", "Предоставляет ставки")
+
+@enduml

@@ -1,0 +1,30 @@
+@startuml Context_Diagram_Online_Credit
+!include <C4/C4_Context>
+
+Person(cliente_site, "Клиент (новый)", "Подает заявку через сайт")
+Person(cliente_ib, "Клиент (существующий)", "Подает заявку через интернет-банк")
+Person(manager_office, "Менеджер отделения", "Продолжает обработку онлайн-заявки")
+
+System(site, "Сайт банка", "PHP + React.js")
+System(internet_bank, "Интернет-банк", "ASP.NET MVC 4.5 + MS SQL")
+System(credit_gateway, "Кредитный шлюз", "Новый сервис для онлайн-кредитования")
+System(scoring_system, "Система скоринга", "Python + Flask + PostgreSQL")
+System(credit_conveyor, "Кредитный конвейер", "Camunda BPM + Oracle")
+System(abs, "АБС", "Delphi + Oracle")
+
+System_Ext(bki, "Бюро кредитных историй", "Внешняя система кредитных историй")
+System(sms_gateway, "СМС-шлюз", "Отправка уведомлений")
+
+Rel(cliente_site, site, "Подает заявку с паспортными данными")
+Rel(cliente_ib, internet_bank, "Подает заявку по предодобренному предложению")
+Rel(manager_office, abs, "Продолжает обработку онлайн-заявки")
+
+Rel(site, credit_gateway, "REST API", "Передача заявки")
+Rel(internet_bank, credit_gateway, "REST API", "Передача заявки")
+Rel(credit_gateway, scoring_system, "REST API", "Запрос скоринга")
+Rel(credit_gateway, bki, "REST API", "Запрос кредитной истории")
+Rel(credit_gateway, credit_conveyor, "REST API", "Передача заявки на обработку")
+Rel(credit_conveyor, abs, "DB Sync", "Ежедневная синхронизация")
+Rel(credit_gateway, sms_gateway, "REST API", "Отправка уведомлений")
+
+@enduml
