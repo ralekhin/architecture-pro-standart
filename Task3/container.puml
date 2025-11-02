@@ -1,0 +1,62 @@
+@startuml Container_Diagram_Deposit_MVP
+!include <C4/C4_Container>
+
+Person(cliente_site, "Клиент (новый)", "Подает заявку через сайт")
+Person(cliente_ib, "Клиент (существующий)", "Подает заявку через интернет-банк")
+Person(manager_backoffice, "Менеджер бэк-офиса", "Обрабатывает заявки в АБС")
+
+System_Boundary(c1, "Сайт банка") {
+    Container(web_app, "Веб-приложение", "PHP + React.js", "Отображение депозитов, формы заявок")
+    ContainerDb(site_db, "База данных сайта", "MySQL", "Хранение заявок, кэш ставок")
+}
+
+System_Boundary(c2, "Интернет-банк") {
+    Container(ib_web, "Веб-интерфейс", "ASP.NET MVC 4.5", "Личный кабинет, депозиты")
+    Container(ib_api, "API слой", ".NET Framework 4.5", "Бизнес-логика интернет-банка")
+    ContainerDb(ib_db, "База данных", "MS SQL", "Профили клиентов, заявки, кэш")
+}
+
+System_Boundary(c3, "Новый сервис ставок") {
+    Container(rate_service, "Сервис управления ставками", ".NET Core", "Управление ставками, расчет персонализированных ставок")
+    ContainerDb(rate_db, "База ставок", "MS SQL", "Хранение ставок, правил расчета")
+}
+
+System_Boundary(c4, "АБС") {
+    Container(abs_client, "Клиент АБС", "Delphi", "Интерфейс для сотрудников")
+    Container(abs_core, "Ядро АБС", "PL/SQL", "Бизнес-логика банка")
+    ContainerDb(abs_db, "База АБС", "Oracle", "Основная база данных банка")
+}
+
+System_Boundary(c5, "Интеграционный слой") {
+    Container(message_broker, "Брокер сообщений", "RabbitMQ", "Асинхронная коммуникация между системами")
+    Container(sync_service, "Сервис синхронизации", ".NET Core", "Синхронизация заявок и данных")
+}
+
+System_Boundary(c6, "Кол-центр") {
+    Container(cc_web, "Веб-интерфейс", "React.js", "Просмотр и обработка заявок")
+    Container(cc_api, "API кол-центра", "Java Spring Boot", "Логика кол-центра")
+    ContainerDb(cc_db, "База кол-центра", "PostgreSQL", "Хранение заявок и коммуникаций")
+}
+
+Container(sms_gw, "СМС-шлюз", "Интеграция", "Отправка СМС через телеком-оператора")
+
+Rel(cliente_site, web_app, "HTTPS")
+Rel(cliente_ib, ib_web, "HTTPS")
+Rel(manager_backoffice, abs_client, "Работа с заявками")
+
+Rel(web_app, rate_service, "REST API", "Получение актуальных ставок")
+Rel(ib_api, rate_service, "REST API", "Получение общих и персонализированных ставок")
+
+Rel(web_app, cc_api, "REST API", "Передача заявок с сайта")
+Rel(cc_api, sync_service, "REST API", "Синхронизация статусов заявок")
+
+Rel(ib_api, message_broker, "AMQP", "Отправка заявок из интернет-банка")
+Rel(sync_service, message_broker, "AMQP", "Чтение заявок для синхронизации")
+Rel(sync_service, abs_core, "DB Link/Oracle", "Синхронизация с АБС (через БД)")
+
+Rel(ib_api, sms_gw, "REST API", "Запрос СМС-подтверждения")
+Rel(abs_core, sms_gw, "REST API", "Отправка уведомлений клиентам")
+
+Rel(rate_service, abs_db, "Получение данных для персонализации ставок")
+
+@enduml
